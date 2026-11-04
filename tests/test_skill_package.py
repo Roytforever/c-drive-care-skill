@@ -158,6 +158,12 @@ class SkillPackageTests(unittest.TestCase):
         installed = target / 'liubai-storage'
         self.assertEqual(json.loads(result.stdout)['status'], 'installed')
         self.assertTrue((installed / 'runtime' / 'run.py').is_file())
+        # Exercise the installed copy, not just the ZIP. The installer uses its own allowlist.
+        for mode in (['quick', '--help'], ['cleanup', 'preview', '--help'], ['--help']):
+            status = subprocess.run([sys.executable, str(installed / 'runtime' / 'run.py'), *mode],
+                                    cwd=self.root, capture_output=True, timeout=20)
+            self.assertEqual(status.returncode, 0, status.stderr)
+
         self.assertFalse((installed / 'private-snapshot.json').exists())
         sentinel = installed / 'keep-existing.txt'
         sentinel.write_text('preserve', encoding='utf-8')
@@ -166,7 +172,7 @@ class SkillPackageTests(unittest.TestCase):
         self.assertEqual(sentinel.read_text(encoding='utf-8'), 'preserve')
         conflict = json.loads(repeated.stdout or repeated.stderr)
         self.assertEqual(conflict['status'], 'conflict')
-        self.assertEqual(conflict['existingVersion'], '0.2.0')
+        self.assertEqual(conflict['existingVersion'], '0.3.0')
 
     def test_installer_rejects_targets_within_source_or_symlink(self):
         archive = self.root / 'release.zip'

@@ -1,3 +1,5 @@
+import { validateBrowserCleanup } from './browser-cleanup-model.js';
+
 const norm=value=>String(value||'').replaceAll('/','\\').replace(/\\+$/,'').toLowerCase();
 export const within=(child,parent)=>norm(child)===norm(parent)||norm(child).startsWith(norm(parent)+'\\');
 export const directParent=value=>{const path=norm(value);return path.slice(0,path.lastIndexOf('\\'));};
@@ -61,6 +63,7 @@ export function issueDisplaySummary(scan, kind) {
 }
 
 export function validateReportState(value) {
+  if (value && Object.hasOwn(value,'browserCleanup')) validateBrowserCleanup(value.browserCleanup);
   const scan=value?.scan;if(!scan||!Array.isArray(scan.directories)||!Array.isArray(scan.largeFiles))throw new Error('缺少目录或文件索引');
   if(typeof scan.root!=='string'||!scan.root||!['completed','cancelled','failed','interrupted'].includes(scan.status))throw new Error('扫描范围或结束状态无效');
   const numeric=number=>typeof number==='number'&&Number.isFinite(number)&&number>=0;
@@ -208,6 +211,7 @@ export function createReportModel(state) {
 export function compareSnapshots(previous,current) {
   const before=previous?.scan,after=current?.scan;
   const result={compatible:false,reason:'',previousAt:before?.finishedAt||before?.startedAt||null,currentAt:after?.finishedAt||after?.startedAt||null,partial:!before?.complete||!after?.complete||!!before?.displayPruned||!!after?.displayPruned,changes:[],measurement:'logical-bytes'};
+  if (previous?.browserCleanup || current?.browserCleanup) { result.reason='浏览器快速体检只能查看命中记录，目录对比需要两份磁盘扫描快照。'; return result; }
   if(!before||!after||typeof before.root!=='string'||!before.root||typeof after.root!=='string'||!after.root||norm(before.root)!==norm(after.root)){result.reason='两份快照的扫描根目录不同，不能直接比较。';return result;}
   if((before.measurement||'logical-bytes')!==(after.measurement||'logical-bytes')){result.reason='两份快照的统计口径不同，不能直接比较。';return result;}
   const byPath=new Map((before.directories||[]).map(row=>[norm(row.path),row]));

@@ -217,3 +217,11 @@ test('static report bridge protects existing outputs unless overwrite is explici
   assert.match(await fs.readFile(html,'utf8'),/liubai-report-data/);
   await assert.rejects(()=>client.callTool('liubai_report',{...input,overwrite:'true'}),/overwrite|布尔/);
 });
+
+test('browser quick report cannot mix explicit rules with disk scans, old snapshots or overwrite',async t=>{
+  const r=await reportFixture(t),client=createClient();
+  for(const args of [{root:r.root},{index:r.input,reportOnly:true},{measureAllocated:true},{overwrite:true}]){
+    await assert.rejects(()=>client.callTool('liubai_report',{quick:true,...args}),/quick|快速/);
+  }
+  await assert.rejects(()=>client.callTool('liubai_report',{quick:true,outDir:r.root}),/新.*目录|已有/);
+});

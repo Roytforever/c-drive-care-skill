@@ -12,7 +12,9 @@ import sys
 REPARSE = 0x400
 REQUIRED = (
     'SKILL.md', 'manifest.json', 'install.py', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'runtime/run.py', 'runtime/doctor.py',
-    'runtime/scripts/generate_report.py', 'runtime/server/scan-worker.py',
+    'runtime/scripts/generate_report.py', 'runtime/scripts/cache_inventory.py',
+    'runtime/scripts/quick_report.py', 'runtime/scripts/browser_cache.py', 'runtime/scripts/cleanup_executor.py', 'runtime/scripts/cleanup_windows.py',
+    'runtime/server/scan-worker.py',
     'runtime/report-assets/template.html',
 )
 
