@@ -45,13 +45,13 @@ def public_snapshot(inventory):
 
 
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8')
     parser = argparse.ArgumentParser(description='对当前用户标准浏览器网页缓存做只读快速体检')
     parser.add_argument('--browser', choices=('edge', 'chrome', 'all'), default='all')
     parser.add_argument('--out-dir', type=Path, help='一个尚不存在的本地报告目录')
     args = parser.parse_args(argv)
-    for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, 'reconfigure'):
-            stream.reconfigure(encoding='utf-8')
     try:
         from .browser_cache import discover_browser_cache
         output = Path(os.path.abspath(args.out_dir or Path('report/runs') / ('quick-' + uuid.uuid4().hex)))

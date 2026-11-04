@@ -161,7 +161,8 @@ class SkillPackageTests(unittest.TestCase):
         # Exercise the installed copy, not just the ZIP. The installer uses its own allowlist.
         for mode in (['quick', '--help'], ['cleanup', 'preview', '--help'], ['--help']):
             status = subprocess.run([sys.executable, str(installed / 'runtime' / 'run.py'), *mode],
-                                    cwd=self.root, capture_output=True, timeout=20)
+                                    cwd=self.root, capture_output=True, timeout=20,
+                                    env={**os.environ, 'PYTHONIOENCODING': 'cp1252'})
             self.assertEqual(status.returncode, 0, status.stderr)
 
         self.assertFalse((installed / 'private-snapshot.json').exists())
