@@ -48,7 +48,11 @@
 
 ## 发布包校验
 
+2026-12-08 对 GitHub 发布包复验。将测试临时目录设为 Windows 8.3 短路径后运行全量回归。跨盘续传另在 C 盘目标目录测试了 12 次，该目录刚删除过同名文件。两个 ZIP 均解压后用各自运行时通过环境检查、跨盘续传和改名后中断恢复测试。
+
+NTFS 可能在改名时沿用同名旧文件的创建时间。工具在副本获得最终文件名时核对卷、文件 ID、修改时间、SHA-256 和下载安全标记，再将实读的创建时间写入回执。后续复查使用这份回执。[微软对 NTFS 文件名隧道机制的说明](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/fltkernel/nf-fltkernel-fltgettunneledname)
+
 | 产物 | SHA-256 |
 | --- | --- |
-| `liubai-storage-windows-x64-v0.7.0.zip` | `3746a213164e3bf1e6549513bcf1f53ed234369cf698315d0882a619bbc3338a` |
-| `liubai-storage-v0.7.0.zip` | `255bdc4927db43abbbc211067a92569311057df07f0ad12ba0ef81e21fd83f9d` |
+| `liubai-storage-windows-x64-v0.7.0.zip` | `a8ef34544fdea8c73b451c7388c87b31c2bc72055c9239e844b6cd88ff8e2dd0` |
+| `liubai-storage-v0.7.0.zip` | `8515570aa8ee5520e60c23dc629a2b6f494efa29bc06444d414675cdab171cbc` |

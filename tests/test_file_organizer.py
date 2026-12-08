@@ -272,6 +272,41 @@ if (-not (Test-Path -LiteralPath $env:LIUBAI_FIXTURE_STAGE)) { throw 'Windows di
                 org.move_followup(resumed)
             self.assertTrue(source.exists())
 
+    def test_resume_after_rename_records_tunneled_creation_time_only_on_publication(self):
+        from scripts import file_organizer as org
+        source = self.scope / 'download.zip'
+        source.write_bytes(b'synthetic download')
+        dest = self.other_volume()
+        target = dest / source.name
+        rename = org.native.rename_handle
+
+        def stop_after_rename(handle, destination):
+            rename(handle, destination)
+            raise OSError('interrupted after rename')
+
+        with patch.object(org, 'download_root', return_value=self.scope), \
+                patch.object(org.store, 'root', return_value=self.root / 'private'), \
+                patch.object(org, 'confirm', return_value=True):
+            with patch.object(org.native, 'rename_handle', side_effect=stop_after_rename):
+                pending = org.start(org.preview_move(source, dest))
+            self.assertEqual((pending['status'], pending['phase']), ('partial', 'publishing'))
+            actual = org.native.inspect(target)
+            # Model a pre-rename receipt even on volumes with NTFS tunneling disabled.
+            staged = {**pending['targetFile'], 'created': actual['created'] - 10_000_000}
+            for field, different in [('fileId', '0' * 32), ('sha256', '0' * 64),
+                                     ('modified', actual['modified'] - 1), ('zoneSha256', '0' * 64)]:
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, '变化'):
+                    org.copy_file({**pending, 'targetFile': {**staged, field: different}})
+            org.store.save({**pending, 'targetFile': staged})
+            resumed = org.perform(pending['id'], org.copy_file, 'resume a published copy')
+            self.assertEqual(resumed['status'], 'finished', resumed.get('reason'))
+            saved = org.store.load(pending['id'])
+            self.assertEqual(saved['phase'], 'copied')
+            self.assertEqual(saved['targetFile'], actual)
+            with self.assertRaisesRegex(ValueError, '变化'):
+                org.copy_file({**saved, 'targetFile': staged})
+            self.assertEqual(source.read_bytes(), target.read_bytes())
+
     def test_protected_system_locations_and_outside_downloads_are_excluded(self):
         from scripts import file_organizer as org
         self.assertTrue(org.safety_reason(org.DUPLICATES, Path('C:/Windows/System32/data.txt')))

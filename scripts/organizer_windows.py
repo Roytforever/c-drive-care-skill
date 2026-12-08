@@ -115,13 +115,17 @@ def inspect(path, reference=False):
         return {'path': str(path), **identity, 'sha256': fingerprint(stream)}
 
 
+def verify_identity(stream, identity, expected):
+    recorded = {'links': 1, 'zoneBytes': 0, **expected}
+    if (any(recorded.get(key) != value for key, value in identity.items())
+            or fingerprint(stream) != expected['sha256']):
+        raise ValueError('文件身份、修改时间、内容或下载安全标记自预览后已变化')
+
+
 @contextmanager
 def verified(path, expected, rename=False, reference=False):
     with pinned(path, rename=rename, reference=reference) as (handle, stream, identity, zone):
-        recorded = {'links': 1, 'zoneBytes': 0, **expected}
-        if (any(recorded.get(key) != value for key, value in identity.items())
-                or fingerprint(stream) != expected['sha256']):
-            raise ValueError('文件身份、修改时间、内容或下载安全标记自预览后已变化')
+        verify_identity(stream, identity, expected)
         yield handle, stream, zone
 
 

@@ -271,6 +271,17 @@ def copy_blocks(source, output, checkpoint):
             checkpoint(recorded)
 
 
+def verify_copy_target(state, target):
+    expected = state['targetFile']
+    with native.pinned(target) as (_, stream, identity, _):
+        if state.get('phase') == 'publishing':
+            # NTFS can give the renamed copy the creation time of a former file at this name.
+            expected = {**expected, 'created': identity['created']}
+        native.verify_identity(stream, identity, expected)
+    state['targetFile'] = expected
+    state['phase'] = 'copied'
+
+
 def copy_file(state):
     source = Path(state['source']['path'])
     destination, target = Path(state['destination']), Path(state['target'])
@@ -281,9 +292,8 @@ def copy_file(state):
         if os.path.lexists(target):
             if 'targetFile' not in state:
                 raise ValueError('目标同名文件已存在，原文件保留')
-            with native.verified(target, state['targetFile']):
-                state['phase'] = 'copied'
-                return 'finished'  # A crash after publication requires validation, never another copy.
+            verify_copy_target(state, target)
+            return 'finished'  # A crash after publication requires validation, never another copy.
         staged_dir, pinned_dir = stage_folder(state, destination, '.liubai-copy-' + state['id'], 'copyDir')
         with pinned_dir:
             if 'partId' not in state:
@@ -332,9 +342,7 @@ def copy_file(state):
                 store.save(state)
                 with change(state, (source, target)):
                     native.rename_handle(handle, target)
-        with native.verified(target, state['targetFile']):
-            pass
-        state['phase'] = 'copied'
+        verify_copy_target(state, target)
         try:
             native.retire_empty_stage(staged_dir, state['copyDir'])
         except (OSError, ValueError) as error:
