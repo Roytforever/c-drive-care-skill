@@ -36,7 +36,7 @@ class CareCommandTests(unittest.TestCase):
 
     def test_explicit_duplicate_inspection_groups_only_equal_independent_files(self):
         with tempfile.TemporaryDirectory(prefix='liubai-duplicates-') as folder:
-            area = Path(folder)
+            area = Path(folder).resolve()
             source = area / 'input with spaces'
             source.mkdir()
             for name, data in [('first.bin', b'work'), ('second.bin', b'work'),
@@ -79,7 +79,7 @@ class CareCommandTests(unittest.TestCase):
         from scripts.duplicate_scan import inspect_duplicates
 
         with tempfile.TemporaryDirectory(prefix='liubai-hash-budget-') as folder:
-            source = Path(folder)
+            source = Path(folder).resolve()
             for name in ('one.bin', 'two.bin'):
                 (source / name).write_bytes(b'x' * 256)
             scan = inspect_duplicates(source, max_bytes=100)
@@ -99,7 +99,7 @@ class CareCommandTests(unittest.TestCase):
         from scripts.duplicate_scan import inspect_duplicates
 
         with tempfile.TemporaryDirectory(prefix='liubai-link-fixture-') as folder:
-            area = Path(folder)
+            area = Path(folder).resolve()
             source, other = area / 'scope', area / 'elsewhere'
             source.mkdir()
             other.mkdir()

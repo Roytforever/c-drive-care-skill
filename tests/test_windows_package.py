@@ -22,7 +22,7 @@ PREFIX = 'liubai-storage-windows-x64/'
 class WindowsPackageTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix='liubai-win-')
-        self.root = Path(self.tmp.name)
+        self.root = Path(self.tmp.name).resolve()
         self.addCleanup(self.tmp.cleanup)
 
     def package(self, output, runtime):

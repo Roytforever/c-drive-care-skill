@@ -10,7 +10,8 @@ import path from 'node:path';
 import { createClient, normalizeBaseUrl, toolDefinitions } from '../integrations/client.mjs';
 
 test('agent care scan returns the same explicit-scope duplicate findings and rejects conflicting modes', async t => {
-  const area = await fs.mkdtemp(path.join(os.tmpdir(), 'liubai-agent-care-'));
+  const tempRoot = await fs.realpath(os.tmpdir());
+  const area = await fs.mkdtemp(path.join(tempRoot, 'liubai-agent-care-'));
   t.after(() => fs.rm(area, { recursive: true, force: true }));
   const scope = path.join(area, 'samples');
   await fs.mkdir(scope);

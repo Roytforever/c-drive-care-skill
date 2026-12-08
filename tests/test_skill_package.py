@@ -20,7 +20,7 @@ PACKAGER = PROJECT / 'scripts' / 'package_skill.py'
 class SkillPackageTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix='liubai-package-test-')
-        self.root = Path(self.tmp.name)
+        self.root = Path(self.tmp.name).resolve()
 
     def tearDown(self):
         self.tmp.cleanup()
