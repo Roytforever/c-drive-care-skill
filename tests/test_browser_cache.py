@@ -89,6 +89,18 @@ class BrowserCacheTests(unittest.TestCase):
         with patch.object(cache, 'MAX_ENTRIES', 1):
             self.assertEqual(self.scan()['status'], 'partial')
 
+    def test_care_budget_can_bound_browser_discovery_without_authorizing_partial_groups(self):
+        for name in ('0123456789abcdef_0', '0123456789abcdef_1'):
+            (self.root / name).write_bytes(b'cache')
+        group = self.scan(max_seconds=0.75, max_entries=1)
+        self.assertEqual(group['status'], 'partial')
+        self.assertEqual(group['files'], [])
+        summary = cache.discover_browser_cache('chrome', max_entries=10)
+        self.assertEqual(summary['limits']['visitedEntries'], 2)
+        for limits in ({'max_entries': 0}, {'max_seconds': float('nan')}, {'max_seconds': -1}):
+            with self.subTest(limits=limits), self.assertRaises(ValueError):
+                self.scan(**limits)
+
     def test_hardlinks_rejected(self):
         external = self.area / 'protected.txt'
         external.write_bytes(b'protected')

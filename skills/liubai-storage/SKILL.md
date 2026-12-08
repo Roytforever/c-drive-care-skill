@@ -1,6 +1,6 @@
 ---
 name: liubai-storage
-description: 只读分析 Windows 磁盘目录、大文件和缓存迁移线索，生成无需本地服务的单文件静态 HTML 报告。支持 Edge、Chrome 网页缓存快速体检和独立本地确认清理。适用于具备本地命令或 MCP 的智能体。
+description: Windows C 盘体检、软件与聊天资料分类、逐包 wheel 缓存预览、重复文件和跨盘搬家范围核对、操作历史和离线报告。
 ---
 
 # 留白静态磁盘报告
@@ -10,6 +10,30 @@ description: 只读分析 Windows 磁盘目录、大文件和缓存迁移线索�
 开发者直接读取源码树中的本文件时，如果没有 `runtime/`，先确认技能目录上两级是完整项目，再用项目的 `scripts/package_skill.py` 生成技能包并安装；不要只复制这份 Markdown 文件。安装与更新不得覆盖其他技能或修改既有宿主配置，按宿主实际支持的方式操作。
 
 宿主支持本地技能 ZIP 导入时可使用其官方导入功能。需要手动安装解压后的包时，先根据宿主官方机制或用户指定确定现有的技能父目录，用 `python <解压后的技能目录>/install.py --target <技能父目录> --check` 只读检查；`--dry-run` 预览，`--install` 安装。同名技能会被拒绝而不是覆盖，宿主身份或权限无法确定时不得自行猜测。安装器不会修改 MCP 配置、环境变量或安装依赖。
+
+## 日常清理中心
+
+用户询问 C 盘清理和软件垃圾时，优先运行 `python <技能目录>/runtime/run.py care`，或调用 `liubai_report` 并传入 `care: true`。只问某一类时，设置 `--category` 或 MCP 的 `category`，可选 browser、system、software、development、chat、personal。结果列出 HTML 和索引路径。按需读取 `index.json` 中的扫描时间和 `careReport.findings`。每项包含来源目录、处理方式、范围、原因、文件示例和建议。复核或保留的项目不计入预计可释放量。覆盖不完整时说明预算或访问边界。
+
+需要核对重复文件时，使用用户指定的本地绝对目录作为 `care --duplicates` 的单独参数，MCP 对应 `duplicateRoot`。这个模式会读取文件内容，对同大小文件比较主数据流 SHA-256。按组列出路径，由用户核对要保留的副本。未指定目录时使用普通专项体检。
+
+普通用户双击便携版“开始体检.cmd”后，会在同一窗口完成选择、预览、本人确认和专项复查。双击“更多工具.cmd”进入文件整理、pip 专清和忽略设置。
+
+## 准备清理与整理预览
+
+在技能目录的 `runtime` 下运行以下命令。命令中的路径和包名使用用户实际选定的值。MCP 的 `liubai_preview` 调用相同生成器，可选 `browser`、`pip-list`、`pip`、`duplicates`、`move` 和 `history`。
+
+```powershell
+python run.py history
+python run.py pip-care list --python <已选虚拟环境的解释器>
+python run.py pip-care preview --python <已选虚拟环境的解释器> --package <准确包名>
+python run.py organize preview-duplicates --root <核对目录> --keep <保留文件> --copy <点选的副本>
+python run.py organize preview-move --source <下载文件> --destination <另一固定卷中的目录>
+```
+
+按规则或目录设置的本机保护范围同时适用于两种入口。说明实际匹配的文件、影响、程序归属和可恢复性。旧清单只表达意向，使用当前环境、文件身份和完整哈希重新生成预览。跨盘复制完成后保留原件；用户查看目标副本后才能另行确认原件去留。同卷回收即时释放量为零。恢复使用文件整理中的“恢复与继续”和对应整理编号。
+
+由本人在本机菜单确认每次文件变更。智能体只调用体检、查询、预览命令，不代输确认、启动模拟终端确认或代填网页。已打开原生管理页、已复制、已送入回收站和已释放空间分别报告。
 
 ## 浏览器缓存快速体检和清理
 
@@ -21,7 +45,7 @@ description: 只读分析 Windows 磁盘目录、大文件和缓存迁移线索�
 ## 默认工作流程
 
 1. 用户请求分析磁盘时，先检查本机 Windows、Python 3.10+、本地命令或连接器权限；用 `python <技能目录>/runtime/doctor.py` 只读检查技能包。宿主无法运行本地命令、Python 不可用或包不完整时，解释缺失项；需要安装依赖时说明后再处理。
-2. 确认扫描范围并选择不会覆盖已有文件的输出目录后，运行 `python <技能目录>/runtime/run.py C:\ --out-dir <输出目录>`。只读扫描元数据，输出 `index.json` 和 `report.html`；命令参数按宿主安全方式传递，不能把路径拼成 shell 指令。默认拒绝覆盖已有报告；只有用户明确要求替换已有产物时才使用 `--overwrite`。
+2. 日常清理用上面的 `care` 入口。用户需要目录树、全盘排行或完整扫描时，运行 `python <技能目录>/runtime/run.py C:\ --out-dir <输出目录>`。选择新的目录保存 `index.json` 和 `report.html`，路径作为独立参数传入。显式替换已有深扫产物时使用 `--overwrite`。
 3. 等到输出扫描状态与报告路径后，向用户提供 HTML 的本地文件链接。说明可双击离线打开，无需启动网页服务。
 4. 用户只要求修改展示时，使用同一 `runtime/run.py --report-only --index <已有 index.json> --out-dir <输出目录>`，保留原扫描时间。旧数据不能称为当前电脑实测。
 5. 分析最大目录、大文件和互斥的占用线索。明确卷已用、逻辑索引、实际释放量的区别，以及权限失败、跳过、截断和明细范围。

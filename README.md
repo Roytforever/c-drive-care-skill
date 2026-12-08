@@ -1,22 +1,44 @@
 # C Drive Care Skill · 留白 C 盘空间管理
 
-一个免费开源的 Windows 磁盘分析 Skill：让具备本地工具能力的智能体帮助你了解 C 盘被什么占用，找到大文件和缓存线索，并生成可离线打开的静态网页报告。面向普通用户，也保留开发工具和 AI 缓存的调查与迁移建议。
+免费开源的 Windows C 盘清理与空间分析工具。双击 Windows 便携版，或让本机智能体运行 Skill，都能生成同一份离线清理中心报告。报告按系统、浏览器、软件、开发与 AI 工具、聊天资料和个人文件展示占用、判断依据以及处理方式。
 
-**默认只读体检。** 浏览器网页缓存可先生成逐文件预览，支持的条目由用户在本地终端确认后永久清理。磁盘大文件和开发工具缓存仍用于调查与迁移规划。
+**日常体检只读。** Windows 和应用自行管理的项目给出对应入口。支持逐文件处理的浏览器缓存可以生成本地预览，用户核对后亲自确认。需要找更多空间时，可选择全盘深扫或指定文件夹核对重复文件。
 
 ![首页处理方向示例（合成测试数据）](docs/images/actions-v0.2-demo.png)
 
 截图中的用户名、路径和大小均为合成测试数据。
 
-v0.3.0 增加 Chrome / Edge 网页缓存快速体检和本地确认清理。[更新记录](CHANGELOG.md)
+v0.7.0 将日常清理、软件专清和文件整理接入同一套本机工具。双击版自带 Python，Skill 使用宿主已有的 Python。[更新记录](CHANGELOG.md)
+
+**下载 v0.7.0**　[Windows x64 免安装包](https://github.com/Roytforever/c-drive-care-skill/releases/download/v0.7.0/liubai-storage-windows-x64-v0.7.0.zip) · [智能体 Skill 包](https://github.com/Roytforever/c-drive-care-skill/releases/download/v0.7.0/liubai-storage-v0.7.0.zip)
 
 ## 如何使用
+
+### Windows 双击运行
+
+解压 `liubai-storage-windows-x64-v0.7.0.zip`，双击 **开始体检.cmd**。首批结果会显示在终端，体检结束后浏览器展示离线明细，原来的留白窗口保留操作菜单。每次体检的 HTML 和 JSON 都保存在解压目录的 `report/runs` 下。
+
+在留白窗口按 **R** 预览已核验的推荐项，也可输入单个编号查看系统或应用入口。每项完成后显示回执，按 **S** 只复查刚处理的类别。**I** 管理忽略的规则与保护目录，**H** 查看本机历史，**L** 从旧清单重新核对当前可处理项目。本机偏好和回执保存在当前用户本地应用数据目录的 `CDriveCareSkill` 下。
+
+**更多工具.cmd** 可直接进入以下专项。
+
+- **9 重复文件整理与跨盘搬家**。重复文件按完整 SHA-256 分组。指定保留件、点选副本、本机确认后送入 Windows 回收站。需要还原时用同一菜单的“恢复与继续”，按整理编号打开回收站，系统还原后再核对并复位到原位置。放进同一卷的回收站即时释放量为 0。
+- **9 → 2 下载文件跨盘复制**。选择“下载”里的安装介质、压缩包或至少 100 MiB 的受支持个人文件，再选另一固定卷的现有目录。复制和完整校验完成后会在资源管理器定位目标。可以保留两份，也可单独确认把原件送入回收站。中断后从“恢复与继续”按编号续传。
+- **10 pip wheel 缓存**。选择已安装 CPython 虚拟环境的 `Scripts\python.exe`，核对有效缓存路径，输入准确包名，查看所有匹配的 wheel。确认后仅处理本次核验的文件。HTTP 响应、私有来源及其他包继续保留。
+- **11 忽略设置与历史**。保护目录和忽略的规则供便携版与 Skill 共用，可随时撤销。已打开系统设置和实际处理成功会分别记入历史。
+
+### 查看体检结果
+
+- 在报告中按应用类别、处理方式和体积筛选，展开项目查看范围、文件示例和建议。可选项目能导出为复核清单。
+- 软件专清提供更新状态、版本或副本证据。微信和 QQ 的已适配布局按账号分别展示缓存、附件、数据库与备份，可按附件大小和修改日期筛选本次收录的文件。
+- “已识别”统计规则命中的逻辑字节。有预算、权限或链接限制时只展示已知部分。可预览清理的候选另行核验磁盘分配量，缺少完整证据时显示未知。
+- 重复文件检查只在选定目录内读取内容。程序先按非空文件大小分组，再对可能相同的文件计算完整 SHA-256。同一物理文件的多个硬链接只比较一次。内容相同的不同副本列出路径供选择。比较范围为文件主数据流，文件权限、附加数据流和保留价值由用户另行核对。
 
 ### 让智能体帮助安装
 
 需要 Windows 电脑，以及支持本机命令或本地连接器、且已获相应授权的智能体宿主。可以把本项目地址和下面的话发送给智能体：
 
-[下载 v0.3.0 技能包（ZIP）](https://github.com/Roytforever/c-drive-care-skill/releases/download/v0.3.0/liubai-storage-v0.3.0.zip) · [查看版本与校验信息](https://github.com/Roytforever/c-drive-care-skill/releases)
+选择对应版本的 `liubai-storage-v版本号.zip`，其中包含 Skill、扫描器和离线报告模板。[查看已发布的版本与校验信息](https://github.com/Roytforever/c-drive-care-skill/releases)
 
 > 请从我提供的项目地址安装 C Drive Care Skill。先检查本机环境、需要的依赖和安装位置；不要覆盖其他技能或配置，完成后告诉我安装了什么。先只读分析，任何删除或迁移都要先向我展示具体操作并获得确认。
 
@@ -25,6 +47,18 @@ v0.3.0 增加 Chrome / Edge 网页缓存快速体检和本地确认清理。[更
 Python 3.10+ 用于扫描与生成报告；如果当前智能体没有可用的 Python，需要先准备该运行环境。生成报告不需要 Node.js、npm、网页服务或 API key。报告本身可以离线打开；智能体运行或模型服务是否需要联网，以宿主配置为准。
 
 WorkBuddy 提供技能导入能力；豆包的具体客户端、版本、技能导入与本机权限需要分别核验。**本项目尚未在 WorkBuddy 和豆包客户端完成实连验收**，不能仅凭模型名称认定可扫描本机。只有云端聊天、没有本机工具或本地连接器的宿主，可以分析用户主动提供的报告，但无法直接读取用户电脑。
+
+### 用命令行或智能体体检
+
+在源码根目录或技能包的 `liubai-storage/runtime` 中运行。专项体检生成独立离线报告，也可使用 `--open` 自动打开。
+
+```powershell
+python run.py care --open
+python run.py care --category software --open
+python run.py care --duplicates "$env:USERPROFILE\Downloads" --open
+```
+
+只想检查一类时，`--category` 可以取 `browser`、`system`、`software`、`development`、`chat` 或 `personal`。MCP 对应入口为 `liubai_report`。普通体检可传 `care: true`，单项可同时传 `category`。用户指定重复文件检查范围时传 `duplicateRoot` 绝对目录，全盘或目录深扫传 `root`。
 
 ### 快速检查浏览器缓存
 
@@ -58,7 +92,7 @@ python run.py cleanup execute --plan-id <计划ID>
 python run.py 'C:\' --out-dir report
 ```
 
-上述命令完成后打开 `report/report.html`，也可以添加 `--open` 自动打开。双击 `start-liubai.cmd` 时，每次报告会保存在独立的 `report/runs/<时间和随机标识>/report.html`，启动窗口会显示具体路径。`npm start` 和 `npm run report` 使用同样的独立目录；`npm run preview` 使用最近一次已有快照生成新报告。这些入口生成自包含静态报告，不启动后台网页服务。
+上述命令完成后打开 `report/report.html`，也可以添加 `--open` 自动打开。源码的 `start-liubai.cmd` 和 `npm start` 默认运行日常专项体检，输出位于独立的 `report/runs/<时间和随机标识>/report.html`。`npm run preview` 使用最近一次快照重建报告。这些入口均生成自包含的静态页面。
 
 默认不会覆盖输出目录中已有的 `index.json` 或 `report.html`，并在扫描前检查冲突。再次运行时请选择新的输出目录；确实需要替换已有产物时，在确认具体文件后显式添加 `--overwrite`。该选项不覆盖作为 `--report-only` 输入的索引。
 
@@ -94,6 +128,12 @@ python scripts/package_skill.py --output (Join-Path (Get-Location) 'liubai-stora
 
 输出的 ZIP 包含自包含的 `liubai-storage/` 技能目录。从解压后的父目录执行 `python .\liubai-storage\runtime\doctor.py` 检查运行环境，再按包内 `SKILL.md` 指引使用。请使用尚不存在的新 ZIP 路径，避免覆盖文件。发布包应核对版本和来源，不包含用户报告与扫描快照。
 
+Windows x64 便携包使用相同的扫描文件和模板。运行下列命令会校验固定版本的 Python 官方嵌入式运行时，并在 `dist` 中生成便携 ZIP。离线构建可通过 `--runtime-zip` 提供相同 SHA-256 的官方文件。两个包的构建器都支持用 `--output` 指定新的产物路径。
+
+```powershell
+python scripts/package_windows.py
+```
+
 如果宿主支持直接导入 ZIP，优先使用宿主的技能导入功能。需要由智能体手动安装时，应根据宿主文档确定**已经存在**的技能父目录，并调用解压包内 `install.py --target <技能父目录> --check` 检查、`--dry-run` 预览，无冲突后以 `--install` 安装。安装器不会覆盖同名技能、修改宿主配置或安装依赖；不能确定目标目录时应停止并解释。
 
 ## 报告能做什么
@@ -109,7 +149,7 @@ python scripts/package_skill.py --output (Join-Path (Get-Location) 'liubai-stora
 
 ## 统计与安全边界
 
-- 默认扫描只枚举元数据，不读取文件内容、不提权、不跟随重解析点或下载云占位文件。Windows 本地长路径使用扩展长度路径访问，报告显示普通路径。
+- 日常体检读取已知软件配置和文件元数据。全盘深扫枚举目录和文件元数据，并读取已知缓存配置。两者均跳过重解析点和离线占位，使用当前用户权限。指定文件夹查重会读取该范围内大小相同的候选文件内容。Windows 本地长路径的深扫使用扩展长度路径，报告显示普通路径。
 - 默认最多遍历 50 万目录、300 万条目或 30 分钟，保留全部已遍历目录层级和全盘前 500 个大文件；另按每目录最多 20 个、全局最多 100000 个保留主要文件明细。达到明细上限不影响已统计逻辑总量。错误、跳过、扫描截断和展示裁剪都会影响覆盖范围，报告会标明。
 - 新扫描统计全部读取失败和跳过事件的原因；每类具体事件最多保留最早 100 条，目录汇总最多保留 2000 个目录，其余按未归组事件数说明。旧快照不能根据保留片段推断全部原因或遗漏体积。
 - 每个目录单独记录遍历完整度和直属文件数量。历史快照没有新明细时保持未知，可以单独补扫；重新渲染旧索引无法恢复未记录的明细。

@@ -5,6 +5,8 @@ The standalone report template includes the following dependencies. Versions cor
 - React 19.3.1, React DOM 19.3.1 and scheduler 0.28.0 — MIT, Meta Platforms, Inc. and affiliates.
 - lucide-react 0.468.0 — ISC, Lucide Contributors and Cole Bemis.
 
+The Windows x64 portable ZIP also includes the Python Software Foundation's Windows embeddable distribution. The archive preserves its license in `python/LICENSE.txt` and records the upstream version, download location, digest and path configuration change in `python/SOURCE.txt`.
+
 ## React, React DOM and scheduler
 
 MIT License

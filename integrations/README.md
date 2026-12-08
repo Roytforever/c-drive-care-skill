@@ -3,9 +3,16 @@
 默认使用 **liubai_report**，直接调用 Python 生成器，无需本地 HTTP 服务。Node.js 22+ 用于桥接，Python3.10+ 用于扫描。
 
 ```powershell
+node integrations/cli.mjs report --care true
+node integrations/cli.mjs report --category software
+node integrations/cli.mjs report --duplicateRoot "$env:USERPROFILE\Downloads"
 node integrations/cli.mjs report --root 'C:\' --outDir report
 node integrations/cli.mjs report --index report/index.json --reportOnly true --outDir report-refreshed
 ```
+
+默认体检按应用分类，返回 `actions`、已核验的 `knownEstimatedBytes`、覆盖状态和产物路径，详细证据在本次 `index.json` 的 `careReport`。对用户选择的 `duplicateRoot` 仅执行该目录的内容比较。源目录、旧快照和浏览器专项继续沿用各自的入口。
+
+`liubai_preview` 共用本机规则和忽略设置。`kind=history` 返回本机回执。`browser` 接受 browser 和可选 profile。`pip-list` 接受所选 venv 的 python 路径，`pip` 另需准确的 package 名。`duplicates` 接受 root、keeper 和 copies 路径数组。`move` 接受 source 和另一固定卷的 destination 目录。桥接只开放预览，本人在留白窗口确认。示例命令为 `node integrations/cli.mjs preview --kind history`。
 
 返回 report/index 的绝对路径、fileUri、扫描状态和来源。生成后双击 HTML 离线浏览；桥接不会自动打开网页或操作缓存/配置。MCP report 参数为 root、index、outDir、reportOnly、overwrite、measureAllocated；reportOnly=true 必须提供 index，overwrite 仅在明确需要替换输出时设为 true，默认拒绝覆盖已有产物。
 

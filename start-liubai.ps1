@@ -1,6 +1,11 @@
 ﻿$ErrorActionPreference = 'Stop'
-Set-Location -LiteralPath $PSScriptRoot
-if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw '请先安装 Python 3.10 或更新版本并加入 PATH。' }
-Write-Host '正在只读扫描并生成单文件静态报告；不会启动后台网页服务。'
-python scripts/launch_report.py --open
+$liubaiPython = Join-Path $PSScriptRoot 'python\python.exe'
+if (-not (Test-Path -LiteralPath $liubaiPython -PathType Leaf)) {
+    if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'package.json') -PathType Leaf)) {
+        throw '请先完整解压 Windows 便携包，再从解压后的文件夹启动留白。'
+    }
+    $liubaiPython = (Get-Command python -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+}
+$launchArgs = if ($args.Count) { $args } else { '--open' }
+& $liubaiPython -B -X utf8 (Join-Path $PSScriptRoot 'scripts\launch_report.py') @launchArgs
 exit $LASTEXITCODE

@@ -2,6 +2,7 @@ import React, { useDeferredValue, useMemo, useState } from 'react';
 import { CheckCircle2, Copy, Database, FileSearch, Info, Search, ShieldCheck } from 'lucide-react';
 import { browserName, cleanupTotals, filterCleanupGroups } from './browser-cleanup-model.js';
 import { dateLabel, formatBytes } from './ui-model.js';
+import SnapshotActions from './SnapshotActions.jsx';
 import './browser-cleanup.css';
 
 const statusNames = {
@@ -13,7 +14,7 @@ const reasonNames = {
   'unsafe-or-unreadable': '特殊项、状态变化或无法读取',
 };
 
-function CopyText({ value, label }) {
+export function CopyText({ value, label }) {
   const [message, setMessage] = useState('');
   async function copy() {
     try {
@@ -34,8 +35,10 @@ export function QuickCheckGuide() {
   </details>;
 }
 
-function BrowserInstructions({ browser }) {
-  const address = `${browser}://settings/clearBrowserData`;
+const browserSettings = { edge: 'edge://settings/clearBrowserData', chrome: 'chrome://settings/clearBrowserData' };
+
+export function BrowserInstructions({ browser }) {
+  const address = browserSettings[browser];
   return <aside className="qc-native"><strong>用 {browserName(browser)} 自带的清理功能</strong>
     <p>把下面的地址粘贴到该浏览器，或按 Ctrl+Shift+Delete。核对时间范围，只勾选“缓存的图片和文件”，保留 Cookie、历史记录和密码。</p>
     <CopyText value={address} label={`复制 ${browserName(browser)} 缓存设置地址`}/>
@@ -65,7 +68,7 @@ function GroupDetails({ group, files, search }) {
   </article>;
 }
 
-export default function BrowserCleanupReport({ report }) {
+export default function BrowserCleanupReport({ report, snapshot, onImport }) {
   const [browser, setBrowser] = useState('all'), [query, setQuery] = useState('');
   const term = useDeferredValue(query);
   const groups = useMemo(() => filterCleanupGroups(report.groups, browser, term), [report, browser, term]);
@@ -81,6 +84,7 @@ export default function BrowserCleanupReport({ report }) {
     <div className="qc-mast"><span><Database size={20}/>留白 · 磁盘空间报告</span><small><ShieldCheck size={15}/>离线只读快照</small></div>
     <div className="qc-content">
       <header className="qc-header"><small>浏览器存储</small><h1>快速清理体检</h1><p>检查当前 Windows 用户的 Edge 和 Chrome 网页缓存。体检时间为 {dateLabel(report.createdAt)}。</p></header>
+      {snapshot && <SnapshotActions snapshot={snapshot} onImport={onImport}/>}
       <section className="qc-overview" aria-label="体检摘要"><div><span>由浏览器管理 · 已识别部分</span><strong>{totals.managedBytes == null ? '未测量' : formatBytes(totals.managedBytes)}</strong>
           <small>{totals.managedKnown ? `已统计 ${totals.managedKnown} 组占用` : '暂无可计量的管理分组'}{totals.managedUnknown > 0 && `，另有 ${totals.managedUnknown} 组未测量`}</small>
           {[...new Set(management.map(group => group.browser))].map(name => <button type="button" className="qc-manage" key={name} onClick={() => showManagement(name)}>{browserName(name)} · {[...new Set(management.filter(group => group.browser === name).map(group => statusNames[group.status]))].join(' / ')} →</button>)}

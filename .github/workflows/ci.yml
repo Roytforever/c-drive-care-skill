@@ -23,6 +23,8 @@ jobs:
       - run: npm ci
       - run: npm run build:report
       - run: npm test
+      - name: Build Windows x64 portable ZIP with verified CPython
+        run: python scripts/package_windows.py --output "$env:RUNNER_TEMP\liubai-windows-ci.zip"
       - run: npm run test:python
       - name: Build portable Skill package
         run: python scripts/package_skill.py --output "$env:RUNNER_TEMP\liubai-storage-ci.zip"

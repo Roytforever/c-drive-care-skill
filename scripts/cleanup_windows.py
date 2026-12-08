@@ -51,6 +51,23 @@ def local_app_data():
         free(out)
 
 
+def recycle_bin_totals(root):
+    """Ask Explorer for aggregate bytes and item count on this drive for this user."""
+    class BinInfo(ctypes.Structure):
+        if ctypes.sizeof(ctypes.c_void_p) == 4:  # shellapi.h uses pack(1) only on Win32
+            _pack_ = 1
+        _fields_ = [('size', w.DWORD), ('bytes', ctypes.c_int64), ('items', ctypes.c_int64)]
+
+    info = BinInfo()
+    info.size = ctypes.sizeof(info)
+    query = api(ctypes.WinDLL('shell32'), 'SHQueryRecycleBinW',
+                [w.LPCWSTR, ctypes.POINTER(BinInfo)], ctypes.c_long)
+    result = query(root, ctypes.byref(info))
+    if result != 0 or min(info.bytes, info.items) < 0:
+        raise OSError('Windows 未返回该卷的回收站统计')
+    return info.bytes, info.items
+
+
 class WindowsHandles:
     """Pin every directory, then validate and dispose each file through one handle."""
     # Reparse, offline, recall on open/access, system, hidden, read-only.

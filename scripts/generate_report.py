@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import base64
 import datetime as dt
+from functools import lru_cache
 import json
 import gzip
 import math
@@ -29,7 +30,7 @@ else:
 
 PROJECT = Path(__file__).resolve().parents[1]
 DATA_MARKER = '<!--LIUBAI_REPORT_DATA-->'
-PRIVATE_KEYS = {'csrftoken', 'confirmationtext', 'snapshot', 'previousconfig', 'authorization',
+PRIVATE_KEYS = {'csrftoken', 'confirmationtext', 'confirmationtoken', 'snapshot', 'previousconfig', 'authorization',
                 'apikey', 'password', 'secret', 'credentials', 'token', 'plans'}
 FINAL_STATUSES = {'completed', 'cancelled', 'failed', 'interrupted'}
 
@@ -38,11 +39,15 @@ def utc_now():
     return dt.datetime.now(dt.timezone.utc).isoformat()
 
 
+@lru_cache(maxsize=256)
+def private_field(key):
+    return ''.join(c for c in key.casefold() if c.isalnum()) in PRIVATE_KEYS
+
+
 def sanitize(value):
     """Strip transport/execution credentials; paths remain display-only report data."""
     if isinstance(value, dict):
-        return {key: sanitize(item) for key, item in value.items()
-                if ''.join(c for c in key.casefold() if c.isalnum()) not in PRIVATE_KEYS}
+        return {key: sanitize(item) for key, item in value.items() if not private_field(key)}
     if isinstance(value, list):
         return [sanitize(item) for item in value]
     return value
@@ -371,7 +376,8 @@ def main(argv=None):
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8')
         sys.stderr.reconfigure(encoding='utf-8')
-    parser = argparse.ArgumentParser(description='只读扫描 Windows 磁盘并生成可离线打开的单文件 HTML 报告')
+    parser = argparse.ArgumentParser(description='只读扫描 Windows 磁盘并生成可离线打开的单文件 HTML 报告',
+                                     epilog='日常清理中心请运行 run.py care。专项类别与重复文件用法见 run.py care --help。')
     parser.add_argument('volume', nargs='?', default='C:\\', help='待扫描的本地目录，默认 C:\\')
     parser.add_argument('--out-dir', default='report', help='产物目录，默认 ./report')
     parser.add_argument('--report-only', action='store_true', help='只重建已有快照，不扫描或读取当前卷容量')

@@ -9,6 +9,26 @@ import os from 'node:os';
 import path from 'node:path';
 import { createClient, normalizeBaseUrl, toolDefinitions } from '../integrations/client.mjs';
 
+test('agent care scan returns the same explicit-scope duplicate findings and rejects conflicting modes', async t => {
+  const area = await fs.mkdtemp(path.join(os.tmpdir(), 'liubai-agent-care-'));
+  t.after(() => fs.rm(area, { recursive: true, force: true }));
+  const scope = path.join(area, 'samples');
+  await fs.mkdir(scope);
+  await fs.writeFile(path.join(scope, 'one.txt'), 'sample');
+  await fs.writeFile(path.join(scope, 'another.txt'), 'sample');
+  const client = createClient();
+  const result = await client.callTool('liubai_report', {care:true, duplicateRoot:scope, outDir:path.join(area, 'output')});
+  const data = JSON.parse(await fs.readFile(result.index, 'utf8'));
+  assert.equal(result.sourceMode, 'care');
+  assert.equal(result.duplicateGroups, 1);
+  assert.equal(data.careReport.duplicates.groups[0].bytes, 6);
+  for (const args of [{care:true,quick:true},{care:true,root:scope},{care:false,duplicateRoot:scope},
+                      {care:true,category:'chat',duplicateRoot:scope},{care:false,category:'chat'},
+                      {care:true,duplicateRoot:'relative'},{care:true,overwrite:true}]) {
+    await assert.rejects(() => client.callTool('liubai_report', args), /care|专项|目录/);
+  }
+});
+
 const run = promisify(execFile);
 const cli = fileURLToPath(new URL('../integrations/cli.mjs', import.meta.url));
 const mcp = fileURLToPath(new URL('../integrations/mcp.mjs', import.meta.url));
@@ -224,4 +244,23 @@ test('browser quick report cannot mix explicit rules with disk scans, old snapsh
     await assert.rejects(()=>client.callTool('liubai_report',{quick:true,...args}),/quick|快速/);
   }
   await assert.rejects(()=>client.callTool('liubai_report',{quick:true,outDir:r.root}),/新.*目录|已有/);
+});
+test('offline preview accepts explicit keeper and copies and exposes no approval parameter', async () => {
+  const {validateArguments, toolDefinitions} = await import('../integrations/client.mjs');
+  const group = {kind:'duplicates', root:'C:\\fixture', keeper:'C:\\fixture\\a', copies:['C:\\fixture\\b']};
+  assert.deepEqual(validateArguments('liubai_preview', group), group);
+  assert.throws(() => validateArguments('liubai_preview', {...group, confirm:true}));
+  assert.throws(() => validateArguments('liubai_preview', {...group, copies:[]}));
+  assert.throws(() => validateArguments('liubai_preview', {kind:'pip', package:'a'}));
+  assert.throws(() => validateArguments('liubai_preview', {kind:'history', source:'C:\\fixture'}));
+  assert.equal(toolDefinitions.some(t => t.name === 'liubai_execute'), false);
+  const client = createClient({baseUrl:'http://invalid.invalid'});
+  const history = await client.callTool('liubai_preview', {kind:'history'});
+  assert.ok(Array.isArray(history.history));
+});
+
+test('native identity times survive JSON serialization through the agent bridge', async () => {
+  const {parseLocalResult} = await import('../integrations/report.mjs');
+  const original = '{"created":134405613736089557,"modified":134405613736099569,"bytes":18}';
+  assert.equal(JSON.stringify(parseLocalResult(original)),original);
 });

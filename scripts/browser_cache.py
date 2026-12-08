@@ -283,12 +283,17 @@ def _scan_profile(browser, profile, running, budget):
     return group
 
 
-def discover_browser_cache(browser='all', *, max_files=MAX_FILES):
+def discover_browser_cache(browser='all', *, max_files=MAX_FILES, max_seconds=None, max_entries=None):
     """Return local metadata only. Caller cannot override trusted roots or authorize deletion here."""
     if browser not in (*BROWSERS, 'all') or type(max_files) is not int or not 1 <= max_files <= MAX_FILES:
         raise ValueError('浏览器或清理体检上限无效')
+    seconds = MAX_SECONDS if max_seconds is None else max_seconds
+    entries = MAX_ENTRIES if max_entries is None else max_entries
+    if type(seconds) not in (int, float) or not 0 < seconds < float('inf') or type(entries) is not int or entries < 1:
+        raise ValueError('浏览器体检时间和条目上限必须为正数')
+    seconds, entries = min(seconds, MAX_SECONDS), min(entries, MAX_ENTRIES)
     rules = []
-    budget = {'files': max_files, 'entries': MAX_ENTRIES, 'deadline': time.monotonic() + MAX_SECONDS}
+    budget = {'files': max_files, 'entries': entries, 'deadline': time.monotonic() + seconds}
     for name in BROWSERS if browser == 'all' else [browser]:
         try:
             profiles = _profiles(name)
@@ -308,6 +313,12 @@ def discover_browser_cache(browser='all', *, max_files=MAX_FILES):
             rules.append(group)
             continue
         running = browser_running(name)
-        rules.extend(_scan_profile(name, profile, running, budget) for profile in profiles)
-    return {'version': 1, 'rules': rules, 'limits': {'maxFiles': max_files, 'maxEntries': MAX_ENTRIES,
-            'maxSeconds': MAX_SECONDS}, 'warnings': []}
+        for profile in profiles:
+            if budget['entries'] <= 0 or time.monotonic() >= budget['deadline']:
+                group = _group(name, profile)
+                group.update(status='partial', message='已达到浏览器检查预算，此配置待单独复查。')
+                rules.append(group)
+            else:
+                rules.append(_scan_profile(name, profile, running, budget))
+    return {'version': 1, 'rules': rules, 'limits': {'maxFiles': max_files, 'maxEntries': entries,
+            'maxSeconds': seconds, 'visitedEntries': entries - budget['entries']}, 'warnings': []}

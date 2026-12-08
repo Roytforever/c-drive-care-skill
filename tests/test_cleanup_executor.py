@@ -89,6 +89,18 @@ class CleanupExecutorTest(unittest.TestCase):
         self.assertEqual((result['deleted'], result['skipped']), (0, 1))
         self.assertTrue(self.cache.exists())
 
+    def test_ignore_added_after_browser_review_preserves_file_and_records_the_reason(self):
+        from scripts import care_state
+        plan = self.plan()
+        care_state.add_ignore(path=str(self.root))
+        self.assertEqual(cleanup.preview('edge', 'Default')['files'], 0)
+        result = self.approve(plan)
+        self.assertEqual(result['deleted'], 0)
+        self.assertTrue(self.cache.exists())
+        event = care_state.read_state()['history'][0]
+        self.assertEqual(event['status'], 'partial')
+        self.assertTrue(any('忽略' in item.get('reason','') for item in event['items']))
+
     def test_hardlink_added_after_review_is_protected(self):
         plan = self.plan()
         alias = self.base / 'important.txt'

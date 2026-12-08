@@ -1,7 +1,7 @@
 {
   "name": "liubai-storage-ui",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "start": "python scripts/launch_report.py --open",

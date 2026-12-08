@@ -13,8 +13,18 @@ def main():
         sys.stdout.reconfigure(encoding='utf-8')
     root = Path(__file__).resolve().parent
     required = ('run.py', 'scripts/generate_report.py', 'scripts/cache_inventory.py', 'server/scan-worker.py',
+                'scripts/care_report.py', 'scripts/care_rules.py', 'scripts/care_fs.py', 'scripts/duplicate_scan.py',
+                'scripts/care_session.py',
+                'scripts/care_state.py',
+                'scripts/care_specialties.py',
+                'scripts/pip_care.py',
+                'scripts/pip_env.py',
+                'scripts/file_organizer.py',
+                'scripts/organizer_windows.py',
+                'scripts/organizer_shell.py',
+                'scripts/organizer_store.py',
                 'scripts/quick_report.py', 'scripts/browser_cache.py', 'scripts/cleanup_executor.py', 'scripts/cleanup_windows.py',
-                'report-assets/template.html')
+                'report-assets/template.html', 'report-assets/rule-checks.md')
     files = {name: (root / name).is_file() for name in required}
     template_valid = False
     if files['report-assets/template.html']:

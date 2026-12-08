@@ -47,7 +47,11 @@ class SkillPackageTests(unittest.TestCase):
             'liubai-storage/runtime/scripts/generate_report.py',
             'liubai-storage/runtime/scripts/cache_inventory.py',
             'liubai-storage/runtime/server/scan-worker.py',
+            'liubai-storage/runtime/scripts/care_session.py',
+            'liubai-storage/runtime/scripts/pip_care.py',
+            'liubai-storage/runtime/scripts/file_organizer.py',
             'liubai-storage/runtime/report-assets/template.html',
+            'liubai-storage/runtime/report-assets/rule-checks.md',
         }
         with zipfile.ZipFile(archive) as package:
             names = set(package.namelist())
@@ -159,12 +163,21 @@ class SkillPackageTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)['status'], 'installed')
         self.assertTrue((installed / 'runtime' / 'run.py').is_file())
         # Exercise the installed copy, not just the ZIP. The installer uses its own allowlist.
-        for mode in (['quick', '--help'], ['cleanup', 'preview', '--help'], ['--help']):
+        for mode in (['care', '--help'], ['quick', '--help'], ['cleanup', 'preview', '--help'], ['--help']):
             status = subprocess.run([sys.executable, str(installed / 'runtime' / 'run.py'), *mode],
                                     cwd=self.root, capture_output=True, timeout=20,
                                     env={**os.environ, 'PYTHONIOENCODING': 'cp1252'})
             self.assertEqual(status.returncode, 0, status.stderr)
 
+        sample = self.root / 'private fixture'
+        sample.mkdir()
+        for name in ('original', 'copy'):
+            (sample / name).write_bytes(b'package test')
+        care = subprocess.run([sys.executable, '-B', str(installed / 'runtime' / 'run.py'), 'care',
+                               '--duplicates', str(sample), '--out-dir', str(self.root / 'package-report')],
+                              cwd=self.root, capture_output=True, text=True, encoding='utf-8', timeout=30)
+        self.assertEqual(care.returncode, 0, care.stderr)
+        self.assertEqual(json.loads(care.stdout)['duplicateGroups'], 1)
         self.assertFalse((installed / 'private-snapshot.json').exists())
         sentinel = installed / 'keep-existing.txt'
         sentinel.write_text('preserve', encoding='utf-8')
@@ -173,7 +186,7 @@ class SkillPackageTests(unittest.TestCase):
         self.assertEqual(sentinel.read_text(encoding='utf-8'), 'preserve')
         conflict = json.loads(repeated.stdout or repeated.stderr)
         self.assertEqual(conflict['status'], 'conflict')
-        self.assertEqual(conflict['existingVersion'], '0.3.0')
+        self.assertEqual(conflict['existingVersion'], json.loads((PROJECT / 'package.json').read_text())['version'])
 
     def test_installer_rejects_targets_within_source_or_symlink(self):
         archive = self.root / 'release.zip'

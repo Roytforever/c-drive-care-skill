@@ -44,6 +44,18 @@ def public_snapshot(inventory):
     }
 
 
+def fresh_output(requested, prefix):
+    output = Path(os.path.abspath(requested or Path('report/runs') / (prefix + '-' + uuid.uuid4().hex)))
+    if str(output).startswith(('\\\\', '//')):
+        raise ValueError('请选择本地输出目录')
+    for ancestor in (*reversed(output.parents), output):
+        if os.path.lexists(ancestor) and (ancestor.is_symlink() or getattr(os.lstat(ancestor), 'st_file_attributes', 0) & 0x400):
+            raise ValueError('输出路径包含链接或重解析点')
+    if os.path.lexists(output):
+        raise ValueError('体检需要新的输出目录，已有路径将保留')
+    return output
+
+
 def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, 'reconfigure'):
@@ -54,14 +66,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         from .browser_cache import discover_browser_cache
-        output = Path(os.path.abspath(args.out_dir or Path('report/runs') / ('quick-' + uuid.uuid4().hex)))
-        if str(output).startswith(('\\\\', '//')):
-            raise ValueError('请选择本地输出目录')
-        for ancestor in (*reversed(output.parents), output):
-            if os.path.lexists(ancestor) and (ancestor.is_symlink() or getattr(os.lstat(ancestor), 'st_file_attributes', 0) & 0x400):
-                raise ValueError('输出路径包含链接或重解析点')
-        if os.path.lexists(output):
-            raise ValueError('快速体检需要新的输出目录，已有路径将保留')
+        output = fresh_output(args.out_dir, 'quick')
         template = read_template(PROJECT / 'report-assets' / 'template.html')
         state = public_snapshot(discover_browser_cache(args.browser))
         serialized = json.dumps(state, ensure_ascii=False, allow_nan=False, separators=(',', ':'))

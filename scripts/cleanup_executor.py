@@ -11,10 +11,10 @@ import sys
 import time
 
 if __package__:
-    from . import browser_cache as rules, cleanup_windows as win
+    from . import browser_cache as rules, cleanup_windows as win, care_state
 else:
-    import browser_cache as rules
-    import cleanup_windows as win
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from scripts import browser_cache as rules, cleanup_windows as win, care_state
 
 
 TTL = 15 * 60
@@ -54,6 +54,7 @@ def assert_closed(browser):
 
 def preview(browser, profile=None):
     handles = win.WindowsHandles()
+    prefs = care_state.read_state()['ignored']
     assert_closed(browser)
     if profile is not None:
         rules.browser_profile_root(browser, profile)  # validate before scanning
@@ -68,6 +69,9 @@ def preview(browser, profile=None):
             skipped.append({'profile': name, 'reason': item['status']})
             continue
         root = Path(rules.browser_profile_root(browser, name))
+        if care_state.is_ignored('web-cache-' + browser, root, prefs):
+            skipped.append({'profile': name, 'reason': '已在忽略设置中保护'})
+            continue
         accepted = []
         if count >= MAX_FILES:
             over_limit += len(item['files'])
@@ -80,12 +84,18 @@ def preview(browser, profile=None):
                     filename = entry['name']
                     if not rules.safe_cached_filename(filename):
                         continue
+                    if care_state.is_ignored('web-cache-' + browser, root / filename, prefs):
+                        unverified += 1
+                        continue
                     if count >= MAX_FILES:
                         over_limit += len(item['files']) - index
                         break
                     try:
-                        with handles.file(root / filename) as (_, identity):
-                            accepted.append({'name': filename, 'identity': identity})
+                        with handles.file(root / filename) as (handle, identity):
+                            allocated = (None if identity['attributes'] & (0x200 | 0x800)
+                                         else handles._query(handle, 1, win.StandardInfo).allocated)
+                            accepted.append({'name': filename, 'identity': identity,
+                                             'allocated': allocated if allocated is not None and allocated >= 0 else None})
                     except (OSError, ValueError):
                         unverified += 1
                         continue
@@ -179,7 +189,8 @@ def _consume(handles, directory, plan_id):
     browser = plan['browser']
     assert_closed(browser)
     if not terminal_confirm(plan, hashlib.sha256(raw).hexdigest(), review_path):
-        return {'status': 'cancelled', 'deleted': 0}
+        result = {'status': 'cancelled', 'deleted': 0}
+        return attach_receipt(result, plan, '用户取消本次逐文件清理。')
     fresh(plan, plan_id)
     assert_closed(browser)
     if handles.read_private(review_path) != encode(review(plan)):
@@ -189,19 +200,39 @@ def _consume(handles, directory, plan_id):
     if handles.read_private(claimed) != original:
         raise ValueError('认领时计划已改变，请重新生成')
     try:
-        return _apply(handles, directory, plan)
+        with care_state.protected_changes() as prefs:
+            result = _apply(handles, directory, plan, prefs)
+        return attach_receipt(result, plan, f"已处理 {result['deleted']} 项，跳过 {result['skipped']} 项。")
     except OSError as exc:
         raise OSError(f'执行中断，计划已消费。请查看逐项记录 {directory / "result.jsonl"}，尚未记录结果的项目需重新体检。') from exc
 
 
-def _apply(handles, directory, plan):
+def attach_receipt(result, plan, reason):
+    try:
+        result['careEvent'] = care_state.record_event(
+            result['status'], 'browser', plan['browser'] + ' 网页缓存', reason,
+            scope='、'.join(group['root'] for group in plan['groups']),
+            logical_bytes=result.get('deletedLogicalBytes', 0), estimated_bytes=result.get('estimatedBytes'),
+            volume_delta=result.get('volumeFreeDeltaBytes'), recoverable=False,
+            result_path=result.get('receipt'), items=result.pop('items', None))
+    except (OSError, ValueError) as exc:
+        result['historyWarning'] = str(exc)
+    return result
+
+
+def _apply(handles, directory, plan, prefs):
     browser, deleted, logical = plan['browser'], 0, 0
-    root_drive = win.local_app_data().anchor
-    before = shutil.disk_usage(root_drive).free
+    before = shutil.disk_usage('C:\\').free
     receipt = directory / 'result.jsonl'
+    items, estimated = [], 0
     with receipt.open('x', encoding='utf-8', buffering=1) as log:
-        def record(path, status, reason=None):
-            log.write(json.dumps({'path': str(path), 'status': status, 'reason': reason}, ensure_ascii=False) + '\n')
+        def record(path, status, reason='', size=None):
+            entry = {'path': str(path), 'status': status, 'reason': reason}
+            if size is not None:
+                entry['bytes'] = size
+            log.write(json.dumps(entry, ensure_ascii=False) + '\n')
+            if status != 'attempting':
+                items.append(entry)
         for group in plan['groups']:
             profile = group['profile']
             try:
@@ -220,6 +251,9 @@ def _apply(handles, directory, plan):
                         if not rules.safe_cached_filename(name):
                             raise ValueError('文件名称不符合当前规则')
                         path = root / name
+                        if care_state.is_ignored('web-cache-' + browser, path, prefs):
+                            record(path, 'skipped', '命中当前忽略设置')
+                            continue
                         record(path, 'attempting')
                         try:
                             handles.delete_checked(path, item['identity'])
@@ -228,14 +262,16 @@ def _apply(handles, directory, plan):
                             continue
                         deleted += 1
                         logical += item['identity']['bytes']
-                        record(path, 'deleted')
+                        allocated = item.get('allocated')
+                        estimated = estimated + allocated if estimated is not None and allocated is not None else None
+                        record(path, 'deleted', size=item['identity']['bytes'])
             except (OSError, ValueError) as exc:
                 record(group['root'], 'group-stopped', str(exc))
         os.fsync(log.fileno())
-    after = shutil.disk_usage(root_drive).free
+    after = shutil.disk_usage('C:\\').free
     return {'status': 'finished' if deleted == plan['count'] else 'partial', 'deleted': deleted,
             'skipped': plan['count'] - deleted, 'deletedLogicalBytes': logical,
-            'volumeFreeDeltaBytes': after - before, 'receipt': str(receipt),
+            'volumeFreeDeltaBytes': after - before, 'estimatedBytes': estimated, 'items': items, 'receipt': str(receipt),
             'note': '卷可用空间变化也会受到其他进程影响。'}
 
 

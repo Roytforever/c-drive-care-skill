@@ -13,9 +13,20 @@ REPARSE = 0x400
 REQUIRED = (
     'SKILL.md', 'manifest.json', 'install.py', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'runtime/run.py', 'runtime/doctor.py',
     'runtime/scripts/generate_report.py', 'runtime/scripts/cache_inventory.py',
+    'runtime/scripts/care_report.py', 'runtime/scripts/care_rules.py', 'runtime/scripts/care_fs.py', 'runtime/scripts/duplicate_scan.py',
+    'runtime/scripts/care_session.py',
+    'runtime/scripts/care_state.py',
+    'runtime/scripts/care_specialties.py',
+    'runtime/scripts/pip_care.py',
+    'runtime/scripts/pip_env.py',
+    'runtime/scripts/file_organizer.py',
+    'runtime/scripts/organizer_windows.py',
+    'runtime/scripts/organizer_shell.py',
+    'runtime/scripts/organizer_store.py',
     'runtime/scripts/quick_report.py', 'runtime/scripts/browser_cache.py', 'runtime/scripts/cleanup_executor.py', 'runtime/scripts/cleanup_windows.py',
     'runtime/server/scan-worker.py',
     'runtime/report-assets/template.html',
+    'runtime/report-assets/rule-checks.md',
 )
 
 
